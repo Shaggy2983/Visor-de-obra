@@ -188,7 +188,7 @@
     priv.href = './privacidad.html';
     pie.appendChild(guia);
     pie.appendChild(priv);
-    pie.appendChild(nodo('span', 'menu-marca', 'hola.coordinate.rd@gmail.com'));
+    pie.appendChild(nodo('span', 'menu-marca', 'hola@coordinate.do'));
     hoja.appendChild(pie);
   }
 

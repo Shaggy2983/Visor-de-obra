@@ -23,10 +23,17 @@ resuelven en el modelo, no en obra.» Todo en español.
 
 ## Qué es
 
-PWA estática (sin servidor propio ni bundler) publicada en GitHub Pages:
-https://shaggy2983.github.io/Visor-de-obra/ (rama `gh-pages`, espejo de
-`main` que mantiene `.github/workflows/pages.yml`). Funciona sin señal
-(service worker `sw.js`; **subir `VERSION` en cada cambio** de archivos).
+PWA estática (sin servidor propio ni bundler). Dirección oficial:
+**https://coordinate.do/obra/** (proyecto Cloudflare Pages
+«coordinate-obra», conectado a este repositorio, servido bajo `/obra/`
+por el Worker `coordinate-obra-ruta`; `obra.coordinate.do` redirige ahí
+con un 302: no usarla nunca como `twaHost`). Sigue publicada también en
+GitHub Pages, https://shaggy2983.github.io/Visor-de-obra/ (rama
+`gh-pages`, espejo de `main` que mantiene `.github/workflows/pages.yml`),
+porque las versiones ya instaladas abren esa dirección. Copia de reserva
+en Firebase Hosting `coordinate-obra.web.app` (se publica a mano con
+`firebase deploy --only hosting`). Funciona sin señal (service worker
+`sw.js`; **subir `VERSION` en cada cambio** de archivos).
 
 - **Visita diaria** (`visita.html`, `js/visita.js`): parte de obra con
   personal, trabajos, incidencias que pasan a la visita siguiente, fotos,
@@ -246,8 +253,9 @@ https://shaggy2983.github.io/Visor-de-obra/ (rama `gh-pages`, espejo de
   Al pasar a segundo plano con cambios pendientes se sincroniza ya
   (`pendiente` en `js/equipo.js`).
 - **Mudanza de dirección** (`mudanza.html`, `js/mudanza.js`): paso de
-  `shaggy2983.github.io/Visor-de-obra/` a `app.coordinate.com.do`
-  (Firebase Hosting, decidido el 26/10/2026). Lo local va atado al origen;
+  `shaggy2983.github.io/Visor-de-obra/` a `coordinate.do/obra/`
+  (`VIEJA` / `NUEVA` en `js/mudanza.js`; antes se pensó en
+  `app.coordinate.com.do`, descartado: el dominio es `coordinate.do`). Lo local va atado al origen;
   la misma página en las dos direcciones se abre con `window.open` y pasa
   IndexedDB (con Blob) y `crd-*`/`coordinate-*` de localStorage por
   `postMessage` con origen exacto; al importar no pisa lo más nuevo.
@@ -280,9 +288,15 @@ https://shaggy2983.github.io/Visor-de-obra/ (rama `gh-pages`, espejo de
   `com.coordinate.visorobra` (sólo APK de prueba, nunca subido a Play):
   es otra app para Android, se desinstala a mano. GitHub Actions («Compilar app Android») genera `.apk` y
   `.aab` firmados con la clave de subida.
-- Verificación de dominio en el repositorio `shaggy2983.github.io`
-  (`.well-known/assetlinks.json`, huella de la clave de subida
-  `D2:B5:23:55:…:FC:7E:9F`).
+- `twaHost=coordinate.do` y `twaRuta=/obra/` (`android/gradle.properties`)
+  desde la 1.1.0. Verificación de dominio en
+  `https://coordinate.do/.well-known/assetlinks.json`, que sale del
+  proyecto Pages de la web (`02_Marca/Web/_publicar/.well-known/`), no de
+  este repositorio; la de `shaggy2983.github.io` sigue para las versiones
+  ya instaladas. Huellas: clave de subida `D2:B5:23:55:…:FC:7E:9F` y firma
+  de Google Play `36:46:33:CC:…:39:0B`. Al cambiar de dominio, autorizarlo
+  en Firebase Auth, el cliente OAuth de Google y Microsoft Entra
+  (`apk/LEEME-APK.md`, apartado 6).
 - Guía completa en `apk/LEEME-APK.md`; ficha, textos, capturas y
   respuestas de seguridad de datos en `tienda/`.
 

@@ -259,8 +259,9 @@ en Firebase Hosting `coordinate-obra.web.app` (se publica a mano con
   la misma página en las dos direcciones se abre con `window.open` y pasa
   IndexedDB (con Blob) y `crd-*`/`coordinate-*` de localStorage por
   `postMessage` con origen exacto; al importar no pisa lo más nuevo.
-  `ACTIVA = false` hasta publicar la nueva; con `true`, `menu.js` pone el
-  aviso «Mudar mis datos» / «Traer mis datos». Pruebas locales:
+  `ACTIVA = true` desde el 04/12/2026: `menu.js` pone el aviso «Mudar mis
+  datos» en la vieja y «Traer mis datos» en la nueva (éste se puede
+  descartar, `crd-mudanza-ofrecida`). Pruebas locales:
   `mudanza.html?vieja=http://127.0.0.1:8001&nueva=http://127.0.0.1:8002`.
 
 ## Cuentas y equipo (Firebase)

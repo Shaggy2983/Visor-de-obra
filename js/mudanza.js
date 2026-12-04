@@ -24,7 +24,7 @@
    ACTIVA = false hasta que la dirección nueva esté publicada: sin eso no
    sale ningún aviso y la página sólo explica que todavía no hay mudanza. */
 
-export const ACTIVA = false;
+export const ACTIVA = true;
 export const VIEJA = { origen: 'https://shaggy2983.github.io', ruta: '/Visor-de-obra/' };
 export const NUEVA = { origen: 'https://coordinate.do', ruta: '/obra/' };
 

@@ -76,7 +76,10 @@ en Firebase Hosting `coordinate-obra.web.app` (se publica a mano con
   worker): ficha y propiedades del elemento, medir (`js/medir.js`), cortes
   y caja de sección (`js/cortes.js`), colorear por propiedad
   (`js/colores.js`), transparencias, rayos X, 6 fondos, aristas, vistas,
-  realidad aumentada (WebXR). «Abrir» acepta cualquier archivo (`*/*`, para
+  realidad aumentada (WebXR, `js/ar.js`: sólo Chrome + ARCore; en Samsung
+  Internet/WebView «Ver en obra» abre la página en Chrome con un `intent://`;
+  sesión a medias se cierra, sin imagen en 8 s se cierra con motivo,
+  `explicarError`, último fallo en `crd-ar-error`). «Abrir» acepta cualquier archivo (`*/*`, para
   que OneDrive/Drive en Android no lo bloqueen) y reconoce IFC/DXF/DWG por
   la cabecera si llega sin extensión (`tipoDe` en `js/app.js`).
 - **Incidencias enlazadas al modelo**: «⚠ Incidencia» en la ficha del

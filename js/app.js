@@ -4,7 +4,7 @@ import { Visor, FONDOS } from './visor.js';
 import { Medidor, metros } from './medir.js';
 import { Cortes } from './cortes.js';
 import { Colores } from './colores.js';
-import { arDisponible, RealidadAumentada } from './ar.js';
+import { arDisponible, RealidadAumentada, navegadorSinAR, enlaceChrome, explicarError } from './ar.js';
 import { guardarModelo, leerModelo, guardarGeometria, leerGeometria } from './almacen.js';
 import { esDxf, leerDxf, crearVisorDxf } from './dxf.js';
 import {
@@ -960,6 +960,18 @@ aplicarAjustes();
 /* ------------------------------------------------------------------ */
 
 async function prepararAR() {
+  if (navegadorSinAR()) {
+    // Samsung Internet / WebView: dicen que sí, pero la sesión no arranca.
+    nodos.estadoAR.textContent =
+      'La realidad aumentada sólo funciona en Chrome. «Ver en obra» abre esta página en Chrome (allí tendrás que abrir el modelo otra vez).';
+    estado.arListo = true;
+    if (estado.cargado) nodos.ar.disabled = false;
+    nodos.ar.addEventListener('click', () => {
+      avisar(nodos.aviso, 'Abriendo Chrome… Allí abre el modelo y pulsa «Ver en obra».', 5000);
+      location.href = enlaceChrome();
+    });
+    return;
+  }
   const disponible = await arDisponible();
   if (!disponible) {
     nodos.estadoAR.textContent =
@@ -978,9 +990,10 @@ async function prepararAR() {
     ficha: nodos.arFicha,
     alSeleccionar: (id) => seleccionar(id, { destino: 'ar', callado: true })
   });
-  ar.alTerminar = () => {
+  ar.alTerminar = (fallo) => {
     nodos.ar.disabled = !estado.cargado;
     cortes.ocultarAyudas(false);
+    if (fallo) avisar(nodos.aviso, explicarError(fallo), 9000);
   };
 
   nodos.ar.addEventListener('click', async () => {
@@ -998,7 +1011,8 @@ async function prepararAR() {
     } catch (e) {
       cortes.ocultarAyudas(false);
       nodos.ar.disabled = false;
-      avisar(nodos.aviso, `No se pudo abrir la cámara: ${e.message || e}`, 4000);
+      try { localStorage.setItem('crd-ar-error', `${new Date().toISOString()} ${e && e.name}: ${e && e.message}`); } catch (x) { /* sin memoria */ }
+      avisar(nodos.aviso, explicarError(e), 9000);
     }
   });
 

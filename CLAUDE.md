@@ -288,7 +288,10 @@ en Firebase Hosting `coordinate-obra.web.app` (se publica a mano con
 ## Android y Google Play
 
 - TWA en `android/` (paquete `com.coordinate.bitacora`, abre
-  `visita.html`). Hasta la versión 12 el paquete era
+  `visita.html`). Desde la 1.1.2 arranca con `LanzadorChrome`
+  (`android/app/src/main/java/.../LanzadorChrome.java`): usa Chrome si está
+  instalado aunque el predeterminado sea Samsung Internet (ahí fallaban la
+  realidad aumentada y el dictado); sin Chrome, el predeterminado. Hasta la versión 12 el paquete era
   `com.coordinate.visorobra` (sólo APK de prueba, nunca subido a Play):
   es otra app para Android, se desinstala a mano. GitHub Actions («Compilar app Android») genera `.apk` y
   `.aab` firmados con la clave de subida.

@@ -113,7 +113,7 @@ const SECCIONES = [
       { t: 'Incidencia de un elemento', p: ['Toca el elemento y «⚠ Incidencia»: se apunta en la visita de hoy (si no hay, se crea) con el nombre y la planta ya escritos.', 'En la visita, la incidencia lleva «⌖ … ver en el modelo»: tócalo y el modelo se abre en ese elemento.', 'En el informe PDF sale su GlobalId, para encontrarlo en Revit u otro programa.'] },
       { t: 'QR de un elemento', p: ['Toca el elemento y «▦ QR».', 'Pega la etiqueta junto a él en obra: al escanearla se abre el modelo en ese elemento.', 'Funciona en los teléfonos que ya abrieron ese modelo alguna vez.'] },
       { t: 'Medir, cortar y vista', p: ['«Medir» entre puntos del modelo.', '«Cortes»: planos y caja de sección.', '«Vista»: fondos, aristas, transparencia y luz.'] },
-      { t: 'Ver en obra (realidad aumentada)', p: ['«Ver en obra» en los teléfonos que lo admiten: el modelo sobre el sitio real.'] },
+      { t: 'Ver en obra (realidad aumentada)', p: ['«Ver en obra» en los teléfonos Android que lo admiten: el modelo sobre el sitio real.', 'Sólo funciona en Chrome y con «Servicios de Google Play para RA» (ARCore) instalado. Si el teléfono abre la app con Samsung Internet, el botón te lleva a Chrome.', 'Apunta al suelo con buena luz y mueve el teléfono despacio hasta ver el círculo azul; toca para colocar el modelo.', 'En iPhone no está disponible.'] },
       { t: 'Planos DXF en 2D', p: ['«Abrir» y elige un .dxf: se ve con sus capas (botón «Capas»).', '📏 Medir con enganche a extremos, centros y puntos medios: medida exacta.', 'Los DWG no se abren: guárdalos como DXF.'] }
     ]
   },

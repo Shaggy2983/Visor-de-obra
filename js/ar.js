@@ -11,6 +11,35 @@
 
 import * as THREE from 'three';
 
+const UA = navigator.userAgent || '';
+
+/* Samsung Internet (también cuando hace de motor de la app de Play, si es
+   el navegador predeterminado del teléfono) y los WebView dicen que tienen
+   'immersive-ar' pero la sesión no arranca: piden la cámara y no pasa nada.
+   Sólo Chrome lo hace bien. */
+export function navegadorSinAR() {
+  return /Android/.test(UA) && (!/Chrome\/\d+/.test(UA) || /SamsungBrowser|EdgA|OPR|YaBrowser|; wv\)/.test(UA));
+}
+
+/* Abrir esta misma página en Chrome (Android). */
+export function enlaceChrome() {
+  return `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;package=com.android.chrome;end`;
+}
+
+/* El motivo de un fallo, en palabras de obra. */
+export function explicarError(e) {
+  const nombre = (e && e.name) || '';
+  const texto = (e && e.message) || String(e || '');
+  if (nombre === 'NotAllowedError' || /permission|denied|gesture|activation/i.test(texto)) {
+    return 'El teléfono no dejó usar la cámara. Si acabas de darle permiso, vuelve a pulsar «Ver en obra». Si no, actívalo en Ajustes → Aplicaciones → Chrome → Permisos → Cámara.';
+  }
+  if (nombre === 'NotSupportedError' || /not supported|unsupported|ARCore|hit-test/i.test(texto)) {
+    return 'Este teléfono no puede abrir la realidad aumentada. Comprueba que tienes instalado «Servicios de Google Play para RA» (ARCore) en Play Store y usa Chrome.';
+  }
+  if (nombre === 'SinImagen') return texto;
+  return `No se pudo abrir la realidad aumentada (${nombre || 'error'}: ${texto}). Prueba en Chrome con «Servicios de Google Play para RA» instalado.`;
+}
+
 export async function arDisponible() {
   if (!navigator.xr || !navigator.xr.isSessionSupported) return false;
   try {
@@ -50,19 +79,33 @@ export class RealidadAumentada {
   }
 
   async iniciar() {
-    if (this.sesion) return;
+    // Una sesión que quedó a medias (falló al arrancar) no debe bloquear el botón.
+    if (this.sesion) {
+      if (this.arrancada) return;
+      await this.sesion.end().catch(() => {});
+      this.sesion = null;
+    }
+    this.arrancada = false;
     const sesion = await navigator.xr.requestSession('immersive-ar', {
       requiredFeatures: ['hit-test'],
       optionalFeatures: ['dom-overlay', 'local-floor', 'light-estimation'],
       domOverlay: { root: this.capa }
     });
     this.sesion = sesion;
-
-    this.visor.render.xr.setReferenceSpaceType('local');
-    await this.visor.render.xr.setSession(sesion);
-
-    const espacioVisor = await sesion.requestReferenceSpace('viewer');
-    this.fuenteHit = await sesion.requestHitTestSource({ space: espacioVisor });
+    try {
+      this.visor.render.xr.setReferenceSpaceType('local');
+      await this.visor.render.xr.setSession(sesion);
+      const espacioVisor = await sesion.requestReferenceSpace('viewer');
+      this.fuenteHit = await sesion.requestHitTestSource({ space: espacioVisor });
+    } catch (e) {
+      await sesion.end().catch(() => {});
+      this.sesion = null;
+      this.fuenteHit = null;
+      throw e;
+    }
+    this.arrancada = true;
+    this.marcos = 0;
+    this.vigilar();
 
     this.colocado = false;
     this.visor.modoAR(true);
@@ -81,7 +124,30 @@ export class RealidadAumentada {
     if (this.sesion) this.sesion.end().catch(() => {});
   }
 
+  /* Si la cámara no da imagen, se cierra con un motivo en vez de dejar la
+     pantalla quieta; si da imagen pero no encuentra suelo, se dan pistas. */
+  vigilar() {
+    clearTimeout(this.relojSinImagen);
+    clearTimeout(this.relojSinSuelo);
+    this.relojSinImagen = setTimeout(() => {
+      if (this.sesion && !this.marcos) {
+        const e = new Error('La cámara no dio imagen. Cierra otras apps que usen la cámara, comprueba que «Servicios de Google Play para RA» está al día y vuelve a intentarlo.');
+        e.name = 'SinImagen';
+        this.fallo = e;
+        this.terminar();
+      }
+    }, 8000);
+    this.relojSinSuelo = setTimeout(() => {
+      if (this.sesion && !this.colocado && !this.reticula.visible) {
+        this.decir('No encuentro el suelo. Busca buena luz y un piso con textura (no brillante ni liso), y mueve el teléfono despacio de lado a lado.');
+      }
+    }, 12000);
+  }
+
   limpiar() {
+    clearTimeout(this.relojSinImagen);
+    clearTimeout(this.relojSinSuelo);
+    this.arrancada = false;
     this.sesion = null;
     this.fuenteHit = null;
     this.reticula.visible = false;
@@ -94,7 +160,9 @@ export class RealidadAumentada {
     this.visor.redimensionar();
     this.capa.hidden = true;
     this.ficha.hidden = true;
-    if (this.alTerminar) this.alTerminar();
+    const fallo = this.fallo;
+    this.fallo = null;
+    if (this.alTerminar) this.alTerminar(fallo);
   }
 
   decir(texto) {
@@ -102,6 +170,7 @@ export class RealidadAumentada {
   }
 
   marco(marco) {
+    if (marco) this.marcos = (this.marcos || 0) + 1;
     if (!marco || !this.fuenteHit || this.colocado) return;
     const espacio = this.visor.render.xr.getReferenceSpace();
     const golpes = marco.getHitTestResults(this.fuenteHit);

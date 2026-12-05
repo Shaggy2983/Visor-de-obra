@@ -15,6 +15,9 @@
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />
         </intent>
+        <!-- Para saber si Chrome está instalado (LanzadorChrome). -->
+        <package android:name="com.android.chrome" />
+        <package android:name="com.chrome.beta" />
     </queries>
 
     <application
@@ -30,7 +33,7 @@
             android:resource="@string/assetStatements" />
 
         <activity
-            android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:name=".LanzadorChrome"
             android:exported="true"
             android:label="@string/launcherName">
 

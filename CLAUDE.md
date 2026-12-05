@@ -76,7 +76,10 @@ en Firebase Hosting `coordinate-obra.web.app` (se publica a mano con
   worker): ficha y propiedades del elemento, medir (`js/medir.js`), cortes
   y caja de sección (`js/cortes.js`), colorear por propiedad
   (`js/colores.js`), transparencias, rayos X, 6 fondos, aristas, vistas,
-  realidad aumentada (WebXR). «Abrir» acepta cualquier archivo (`*/*`, para
+  realidad aumentada (WebXR, `js/ar.js`: sólo Chrome + ARCore; en Samsung
+  Internet/WebView «Ver en obra» abre la página en Chrome con un `intent://`;
+  sesión a medias se cierra, sin imagen en 8 s se cierra con motivo,
+  `explicarError`, último fallo en `crd-ar-error`). «Abrir» acepta cualquier archivo (`*/*`, para
   que OneDrive/Drive en Android no lo bloqueen) y reconoce IFC/DXF/DWG por
   la cabecera si llega sin extensión (`tipoDe` en `js/app.js`).
 - **Incidencias enlazadas al modelo**: «⚠ Incidencia» en la ficha del
@@ -285,7 +288,10 @@ en Firebase Hosting `coordinate-obra.web.app` (se publica a mano con
 ## Android y Google Play
 
 - TWA en `android/` (paquete `com.coordinate.bitacora`, abre
-  `visita.html`). Hasta la versión 12 el paquete era
+  `visita.html`). Desde la 1.1.2 arranca con `LanzadorChrome`
+  (`android/app/src/main/java/.../LanzadorChrome.java`): usa Chrome si está
+  instalado aunque el predeterminado sea Samsung Internet (ahí fallaban la
+  realidad aumentada y el dictado); sin Chrome, el predeterminado. Hasta la versión 12 el paquete era
   `com.coordinate.visorobra` (sólo APK de prueba, nunca subido a Play):
   es otra app para Android, se desinstala a mano. GitHub Actions («Compilar app Android») genera `.apk` y
   `.aab` firmados con la clave de subida.

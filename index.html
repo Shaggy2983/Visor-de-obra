@@ -127,6 +127,22 @@
         <button class="boton" data-vista="derecha">Derecha</button>
       </div>
     </div>
+    <div class="grupo" id="grupo-mis-vistas">
+      <div class="grupo-cabecera">
+        <h2>Mis vistas y recorrido</h2>
+        <span id="vistas-cuenta" class="pie"></span>
+      </div>
+      <div class="fila-botones">
+        <button class="boton boton-destacado" id="btn-guardar-vista" type="button">⭐ Guardar vista</button>
+        <button class="boton" id="btn-recorrido" type="button" disabled>▶ Recorrido</button>
+      </div>
+      <div id="lista-vistas" class="lista-vistas"></div>
+      <div class="grupo-cabecera">
+        <button class="enlace" id="btn-exportar-vistas" type="button">Compartir todas (.json)</button>
+        <label class="enlace" for="entrada-vistas">Importar vistas</label>
+        <input type="file" id="entrada-vistas" accept=".json,application/json" hidden>
+      </div>
+    </div>
     <div class="grupo">
       <div class="grupo-cabecera">
         <h2>Transparencia del modelo</h2>
@@ -221,6 +237,23 @@
     <p id="cargando-texto">Leyendo el modelo…</p>
     <div class="barra-progreso"><div id="progreso"></div></div>
     <p class="pie" id="cargando-pie">Los modelos grandes pueden tardar un par de minutos.</p>
+  </div>
+</div>
+
+<div id="barra-recorrido" class="barra-recorrido" hidden role="region" aria-label="Recorrido por las vistas">
+  <div class="recorrido-textos">
+    <span id="recorrido-posicion" class="recorrido-posicion"></span>
+    <strong id="recorrido-nombre"></strong>
+    <p id="recorrido-nota" class="recorrido-nota" hidden></p>
+  </div>
+  <div class="recorrido-botones">
+    <button class="boton" id="recorrido-anterior" type="button" aria-label="Vista anterior">◀</button>
+    <button class="boton boton-destacado" id="recorrido-auto" type="button" aria-label="Pausar">⏸</button>
+    <button class="boton" id="recorrido-siguiente" type="button" aria-label="Vista siguiente">▶▶</button>
+    <select id="recorrido-segundos" class="campo recorrido-segundos" aria-label="Segundos por vista">
+      <option value="5">5 s</option><option value="8">8 s</option><option value="12">12 s</option><option value="20">20 s</option><option value="30">30 s</option>
+    </select>
+    <button class="boton" id="recorrido-salir" type="button" aria-label="Salir del recorrido">✕</button>
   </div>
 </div>
 

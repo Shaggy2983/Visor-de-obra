@@ -135,7 +135,7 @@ const RECORRIDOS = {
       { sel: '#btn-encuadrar', titulo: 'Encuadrar', texto: 'Vuelve a ver el modelo entero.' },
       { sel: '#btn-medir', titulo: 'Medir', texto: 'Distancias entre puntos del modelo, con enganche a vértices y aristas.' },
       { sel: '#btn-cortes', titulo: 'Cortes', texto: 'Planos de corte y caja de sección para ver por dentro.' },
-      { sel: '#btn-vista', titulo: 'Vista', texto: 'Fondos, transparencias, aristas, luz y rejilla.' },
+      { sel: '#btn-vista', titulo: 'Vista', texto: 'Fondos, transparencias, aristas, luz y rejilla. Y «Mis vistas»: guarda puntos de vista con su corte y sus colores, y haz un recorrido por ellos (solo o paso a paso) para presentar el modelo.' },
       { sel: '#lienzo', titulo: 'Tocar un elemento', texto: 'Muestra su ficha: aislar, ocultar, transparentar, rayos X y todas sus propiedades.', centrado: true },
       { sel: '#btn-ar', titulo: 'Ver en obra', texto: 'Realidad aumentada en los teléfonos que la admiten: el modelo sobre el terreno.' },
       { sel: '#btn-abrir', titulo: 'Planos DXF', texto: 'Al abrir un .dxf se ve en 2D con sus capas y puedes medir con enganche, como en AutoCAD. (Desde AutoCAD: Guardar como → AutoCAD DXF.)' }

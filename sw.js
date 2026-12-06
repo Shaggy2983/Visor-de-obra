@@ -2,7 +2,7 @@
    sin cobertura. El modelo IFC no se guarda aquí sino en IndexedDB, que
    admite archivos grandes sin límites de caché. */
 
-const VERSION = 'crd-v57';
+const VERSION = 'crd-v58';
 const PIEZAS = [
   './',
   './index.html',
@@ -28,6 +28,7 @@ const PIEZAS = [
   './js/repasos.js',
   './js/medir.js',
   './js/cortes.js',
+  './js/vistas.js',
   './js/colores.js',
   './js/bienvenida.js',
   './js/firebase-config.js',

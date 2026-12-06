@@ -7,6 +7,7 @@ import { Colores } from './colores.js';
 import { arDisponible, RealidadAumentada, navegadorSinAR, enlaceChrome, explicarError } from './ar.js';
 import { guardarModelo, leerModelo, guardarGeometria, leerGeometria } from './almacen.js';
 import { esDxf, leerDxf, crearVisorDxf } from './dxf.js';
+import { Vistas, codificarVista, decodificarVista } from './vistas.js';
 import {
   nombreDeClase, fila, filaResultado, pintarPropiedades, resumenAR, avisar
 } from './interfaz.js';
@@ -203,6 +204,7 @@ async function cargar(datos, nombre, recordar) {
   estado.rayosX = false;
   estado.sinPlanta = { visible: true, cuenta: 0 };
   estado.cargado = false;
+  vistas.parar();
   cerrarFicha();
   colores.reiniciar();
   medidor.borrar();
@@ -267,7 +269,9 @@ function terminarCarga(m) {
 
   const total = estado.elementos.size;
   avisar(nodos.aviso, `${total.toLocaleString('es-ES')} elementos · ${m.esquema || 'IFC'}`, 3200);
+  vistas.cargar();
   irAlElementoPedido();
+  abrirVistaPedida();
 }
 
 /* «index.html?elemento=<GlobalId>»: así llega una incidencia de la visita
@@ -325,6 +329,158 @@ function incidenciaDelElemento() {
   }
   location.href = 'visita.html';
 }
+
+/* ------------------------------------------------------------------ */
+/* vistas guardadas y recorrido (js/vistas.js)                         */
+/* ------------------------------------------------------------------ */
+
+/* Lo que se guarda del modelo con cada vista. Los elementos van por
+   GlobalId; plantas y categorías, por nombre. */
+function fotoEstado() {
+  const guids = (ids) => [...ids].map((id) => estado.elementos.get(id)?.guid).filter(Boolean);
+  const e = {};
+  const ocultos = guids(estado.ocultos);
+  if (ocultos.length) e.oc = ocultos;
+  const transp = guids(estado.transparentes);
+  if (transp.length) e.tr = transp;
+  if (estado.rayosX) e.rx = 1;
+  const plantasOcultas = [...estado.plantas.values()].filter((p) => !p.visible).map((p) => p.nombre);
+  if (plantasOcultas.length) e.po = plantasOcultas;
+  if (!estado.sinPlanta.visible) e.sp = 0;
+  const catOcultas = [...estado.categorias].filter(([, c]) => !c.visible).map(([k]) => k);
+  if (catOcultas.length) e.co = catOcultas;
+  const catTransp = [...estado.categorias].filter(([, c]) => c.transparente).map(([k]) => k);
+  if (catTransp.length) e.ct = catTransp;
+  if (colores.clave) e.col = colores.clave;
+  const op = Number(nodos.transparencia.value);
+  if (op) e.op = op;
+  const corte = cortes.foto();
+  if (corte.tipo !== 'ninguno') e.cor = corte;
+  return e;
+}
+
+function aplicarEstado(e) {
+  const porGuid = new Map();
+  if (e.oc || e.tr) for (const [id, x] of estado.elementos) if (x.guid) porGuid.set(x.guid, id);
+  const ids = (lista) => (lista || []).map((g) => porGuid.get(g)).filter((id) => id !== undefined);
+  estado.ocultos = new Set(ids(e.oc));
+  estado.transparentes = new Set(ids(e.tr));
+  estado.rayosX = !!e.rx;
+  const po = new Set(e.po || []);
+  for (const p of estado.plantas.values()) p.visible = !po.has(p.nombre);
+  estado.sinPlanta.visible = e.sp !== 0;
+  const co = new Set(e.co || []);
+  const ct = new Set(e.ct || []);
+  for (const [k, c] of estado.categorias) { c.visible = !co.has(k); c.transparente = ct.has(k); }
+  if (visor.aislado) visor.aislar(false);
+  if ((e.col || '') !== (colores.clave || '')) {
+    if (e.col) colores.elegir(e.col); else colores.quitar();
+  }
+  nodos.transparencia.value = String(e.op || 0);
+  nodos.transparencia.dispatchEvent(new Event('input'));
+  cortes.restaurar(e.cor);
+  // En el recorrido no se ven la lámina ni la caja del corte: sólo el modelo.
+  if (document.body.classList.contains('en-recorrido')) cortes.ocultarAyudas(true);
+  cerrarFicha();
+  pintarFiltros();
+  aplicar();
+  marcarBarra();
+}
+
+function compartirVista(v) {
+  const url = new URL('index.html', location.href);
+  url.search = '';
+  url.hash = '';
+  url.searchParams.set('vista', codificarVista(v));
+  const enlace = url.href;
+  const titulo = `${v.nombre} · ${nodos.titulo.textContent}`;
+  const elegir = document.createElement('dialog');
+  elegir.className = 'dialogo';
+  const cerrar = () => { elegir.close(); elegir.remove(); };
+  const boton = (texto, accion, clase = 'boton') => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = clase;
+    b.textContent = texto;
+    b.addEventListener('click', () => { cerrar(); accion(); });
+    return b;
+  };
+  const p = document.createElement('p');
+  p.className = 'pie';
+  p.textContent = 'Quien lo abra tiene que tener este mismo modelo abierto en la app (el último IFC abierto queda guardado en el teléfono).';
+  const h = document.createElement('h2');
+  h.textContent = `Compartir «${v.nombre}»`;
+  const fila = document.createElement('div');
+  fila.className = 'fila-botones dialogo-botones';
+  fila.append(
+    boton('Compartir enlace', async () => {
+      if (navigator.share) { navigator.share({ title: titulo, url: enlace }).catch(() => {}); return; }
+      try { await navigator.clipboard.writeText(enlace); avisar(nodos.aviso, 'Enlace copiado.'); } catch (err) { prompt('Copia el enlace:', enlace); }
+    }, 'boton boton-destacado'),
+    boton('Código QR', async () => {
+      const { mostrarQR } = await import('./qr.js');
+      mostrarQR({ titulo: v.nombre, subtitulo: nodos.titulo.textContent, url: enlace, nota: 'Al escanearlo se abre el modelo en esta vista (en los teléfonos que tengan este modelo abierto).' })
+        .catch(() => avisar(nodos.aviso, 'La vista lleva demasiados datos para un QR (muchos elementos ocultos). Comparte el enlace.', 5000));
+    }),
+    boton('Cancelar', () => {})
+  );
+  elegir.append(h, p, fila);
+  document.body.append(elegir);
+  elegir.showModal();
+  elegir.addEventListener('cancel', () => elegir.remove());
+}
+
+/* «index.html?vista=…»: abre el modelo guardado en esa vista y ofrece
+   guardarla. Se atiende una sola vez. */
+let vistaPedida = new URLSearchParams(location.search).get('vista');
+function abrirVistaPedida() {
+  if (!vistaPedida) return;
+  const v = decodificarVista(vistaPedida);
+  vistaPedida = null;
+  const q = new URLSearchParams(location.search);
+  q.delete('vista');
+  history.replaceState(null, '', location.pathname + (q.toString() ? `?${q}` : '') + location.hash);
+  if (!v) { avisar(nodos.aviso, 'El enlace de la vista está incompleto.', 4000); return; }
+  vistas.ir(v).then(() => {
+    const ya = vistas.vistas.some((x) => x.nombre === v.nombre && JSON.stringify(x.cam) === JSON.stringify(v.cam));
+    if (!ya && confirm(`Vista «${v.nombre}». ¿Guardarla en tus vistas de este modelo?`)) vistas.anadir(v);
+  });
+}
+
+const vistas = new Vistas({
+  visor,
+  lista: $('lista-vistas'),
+  barra: {
+    capa: $('barra-recorrido'),
+    posicion: $('recorrido-posicion'),
+    nombre: $('recorrido-nombre'),
+    nota: $('recorrido-nota'),
+    anterior: $('recorrido-anterior'),
+    siguiente: $('recorrido-siguiente'),
+    auto: $('recorrido-auto'),
+    segundos: $('recorrido-segundos'),
+    salir: $('recorrido-salir')
+  },
+  modelo: () => (estado.cargado ? nodos.titulo.textContent : ''),
+  fotoEstado,
+  aplicarEstado,
+  compartir: compartirVista,
+  alEmpezarRecorrido: () => { cerrarPanel(); cerrarFicha(); if (medidor.activo) { medidor.encender(false); nodos.medir.classList.remove('activo'); } },
+  alTerminarRecorrido: () => cortes.ocultarAyudas(false),
+  avisar: (t, ms) => avisar(nodos.aviso, t, ms)
+});
+vistas.alCambiarCuenta = (n) => {
+  $('btn-recorrido').disabled = n < 1;
+  $('vistas-cuenta').textContent = n ? `${n} ${n === 1 ? 'vista' : 'vistas'}` : '';
+};
+vistas.pintar();
+$('btn-guardar-vista').addEventListener('click', () => vistas.nueva());
+$('btn-recorrido').addEventListener('click', () => vistas.empezar(0));
+$('btn-exportar-vistas').addEventListener('click', () => vistas.exportar());
+$('entrada-vistas').addEventListener('change', (ev) => {
+  vistas.importar(ev.target.files[0]);
+  ev.target.value = '';
+});
 
 /* ------------------------------------------------------------------ */
 /* filtros de visibilidad                                              */

@@ -285,6 +285,43 @@ export class Cortes {
     this.poner('ninguno');
   }
 
+  /* Estado del corte para guardarlo en una vista (números redondeados). */
+  foto() {
+    const r = (v) => Math.round(v * 1000) / 1000;
+    const vec = (v) => [r(v.x), r(v.y), r(v.z)];
+    const f = { tipo: this.tipo };
+    if (this.tipo === 'ninguno') return f;
+    f.inv = this.invertido ? 1 : 0;
+    if (this.tipo === 'planta' || this.tipo === 'x' || this.tipo === 'z') f.pos = r(this.posicion);
+    if (this.tipo === 'cara' && this.cara) { f.p = vec(this.cara.punto); f.n = vec(this.cara.normal); f.d = r(this.desfase); }
+    if (this.tipo === 'caja' && this.caja) { f.min = vec(this.caja.min); f.max = vec(this.caja.max); }
+    return f;
+  }
+
+  /* Vuelve a poner un corte guardado con foto(). */
+  restaurar(f) {
+    if (!f || !TIPOS[f.tipo] || f.tipo === 'ninguno' || (f.tipo === 'cara' && !f.p)) {
+      this.poner('ninguno');
+      return;
+    }
+    this.tipo = f.tipo;
+    this.invertido = !!f.inv;
+    this.esperandoCara = false;
+    if (typeof f.pos === 'number') this.posicion = Math.min(1, Math.max(0, f.pos));
+    if (f.tipo === 'cara') {
+      this.cara = { punto: new THREE.Vector3(...f.p), normal: new THREE.Vector3(...f.n).normalize() };
+      this.desfase = f.d || 0;
+    }
+    if (f.tipo === 'caja') {
+      this.caja = f.min && f.max
+        ? new THREE.Box3(new THREE.Vector3(...f.min), new THREE.Vector3(...f.max))
+        : this.limites.clone();
+    }
+    this.pintarTipos();
+    this.pintarControles();
+    this.aplicar();
+  }
+
   /* En realidad aumentada no hay cortes ni lámina. */
   ocultarAyudas(si) {
     if (si) {

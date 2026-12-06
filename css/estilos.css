@@ -1118,3 +1118,99 @@ a.boton {
 .qr-acciones .boton { text-decoration: none; }
 .fila-obra-extra { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem; }
 .fila-obra-extra label { flex: 1 1 12rem; }
+
+/* ---------------- vistas guardadas y recorrido ---------------- */
+#grupo-mis-vistas .fila-botones { display: flex; flex-wrap: wrap; gap: .5rem; margin: .35rem 0 .5rem; }
+.lista-vistas { display: flex; flex-direction: column; gap: .35rem; }
+.vista-guardada {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .3rem .35rem;
+  border: 1px solid var(--borde);
+  border-radius: .55rem;
+  background: var(--fondo-3);
+}
+.vista-ir {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  padding: .2rem;
+  cursor: pointer;
+}
+.vista-numero {
+  flex: none;
+  width: 1.6rem; height: 1.6rem;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--acento);
+  color: var(--fondo);
+  font-size: .78rem;
+  font-weight: 700;
+}
+.vista-textos { min-width: 0; display: flex; flex-direction: column; }
+.vista-textos strong { font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vista-textos .pie { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vista-acciones { flex: none; display: flex; gap: .15rem; }
+.boton-mini {
+  appearance: none;
+  min-width: 2rem; height: 2rem;
+  border: 1px solid var(--borde);
+  border-radius: .4rem;
+  background: var(--fondo-2, var(--fondo));
+  color: var(--texto);
+  font-size: .8rem;
+  cursor: pointer;
+}
+.boton-mini[disabled] { opacity: .3; cursor: default; }
+@media (max-width: 420px) {
+  .vista-guardada { flex-wrap: wrap; }
+  .vista-acciones { width: 100%; justify-content: flex-end; }
+}
+
+.barra-recorrido {
+  position: fixed;
+  z-index: 40;
+  left: .5rem; right: .5rem;
+  bottom: calc(var(--seguro-abajo) + .6rem);
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: .55rem .6rem;
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  background: rgba(var(--superficie-rgb), .96);
+  border: 1px solid var(--borde);
+  border-radius: .8rem;
+  box-shadow: 0 8px 28px rgba(0,0,0,.45);
+}
+.barra-recorrido[hidden] { display: none; }
+.recorrido-textos { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .5rem; }
+.recorrido-posicion { font-size: .75rem; color: var(--texto-2, var(--texto)); opacity: .75; }
+.recorrido-textos strong { font-size: 1rem; }
+.recorrido-nota { flex-basis: 100%; margin: 0; font-size: .85rem; line-height: 1.35; }
+.recorrido-nota[hidden] { display: none; }
+.recorrido-botones { display: flex; gap: .4rem; align-items: center; }
+.recorrido-botones .boton { min-width: 2.6rem; }
+.recorrido-segundos { width: auto; padding: .4rem; margin-left: auto; }
+body.en-recorrido .barra-inferior,
+body.en-recorrido .ficha-elemento { display: none; }
+.dialogo {
+  max-width: min(24rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid var(--borde);
+  border-radius: .8rem;
+  background: var(--fondo-2);
+  color: var(--texto);
+}
+.dialogo::backdrop { background: rgba(0,0,0,.55); }
+.dialogo h2 { margin: 0 0 .4rem; font-size: 1rem; }
+.dialogo-botones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }

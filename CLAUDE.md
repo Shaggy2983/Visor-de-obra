@@ -82,6 +82,19 @@ en Firebase Hosting `coordinate-obra.web.app` (se publica a mano con
   `explicarError`, último fallo en `crd-ar-error`). «Abrir» acepta cualquier archivo (`*/*`, para
   que OneDrive/Drive en Android no lo bloqueen) y reconoce IFC/DXF/DWG por
   la cabecera si llega sin extensión (`tipoDe` en `js/app.js`).
+- **Vistas guardadas y recorrido** (`js/vistas.js`, en la hoja «Vista» del
+  visor IFC): cámara (`visor.fotoCamara()` / `visor.volar()`, viaje suave que
+  se corta al tocar) + estado (`fotoEstado` / `aplicarEstado` en `js/app.js`:
+  ocultos y transparentes por GlobalId, plantas y categorías por nombre,
+  rayos X, colores, transparencia general y corte con `cortes.foto()` /
+  `restaurar()`). Por modelo en localStorage `crd-vistas:<nombre del IFC>`.
+  Lista con ir, ✏️ nombre y nota, ⟳ actualizar, ↑↓, 🔗 enlace/QR
+  (`index.html?vista=<base64url>`, `abrirVistaPedida` ofrece guardarla) y 🗑;
+  «Compartir todas (.json)» / «Importar vistas» (`tipo: coordinate-vistas`).
+  «▶ Recorrido»: barra `#barra-recorrido` con nombre, nota, ◀ ⏸/▶ ▶▶,
+  segundos (`crd-recorrido-segundos`), teclas ← → espacio Esc; sin lámina de
+  corte mientras dura. No exporta cámaras a BCF: web-ifc abre con
+  `COORDINATE_TO_ORIGIN` y no se guarda el desplazamiento.
 - **Incidencias enlazadas al modelo**: «⚠ Incidencia» en la ficha del
   elemento deja `crd-incidencia-modelo` en localStorage; `js/visita.js`
   (`recogerIncidenciaDelModelo`) la mete en la visita de hoy con

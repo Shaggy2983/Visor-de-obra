@@ -346,6 +346,56 @@ export class Visor {
     this.controles.update();
   }
 
+  /* Posición de la cámara y punto al que mira, para guardar una vista. */
+  fotoCamara() {
+    const r = (v) => Math.round(v * 1000) / 1000;
+    const p = this.camara.position;
+    const t = this.controles.target;
+    return { p: [r(p.x), r(p.y), r(p.z)], t: [r(t.x), r(t.y), r(t.z)] };
+  }
+
+  /* Viaje suave de la cámara hasta una vista guardada. Se corta si quien
+     mira toca el modelo. Devuelve una promesa que se cumple al llegar. */
+  volar({ p, t }, ms = 1400) {
+    this.pararVuelo();
+    const desde = { p: this.camara.position.clone(), t: this.controles.target.clone() };
+    const hasta = { p: new THREE.Vector3(...p), t: new THREE.Vector3(...t) };
+    const reducir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducir || ms <= 0) {
+      this.camara.position.copy(hasta.p);
+      this.controles.target.copy(hasta.t);
+      this.controles.update();
+      return Promise.resolve(true);
+    }
+    return new Promise((cumplir) => {
+      const inicio = performance.now();
+      const suave = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+      const cortar = () => { this.pararVuelo(); cumplir(false); };
+      this.controles.addEventListener('start', cortar, { once: true });
+      const paso = (ahora) => {
+        const k = suave(Math.min(1, (ahora - inicio) / ms));
+        this.camara.position.lerpVectors(desde.p, hasta.p, k);
+        this.controles.target.lerpVectors(desde.t, hasta.t, k);
+        this.controles.update();
+        if (k < 1) {
+          this.vuelo = requestAnimationFrame(paso);
+        } else {
+          this.vuelo = null;
+          this.controles.removeEventListener('start', cortar);
+          cumplir(true);
+        }
+      };
+      this._cortarVuelo = () => this.controles.removeEventListener('start', cortar);
+      this.vuelo = requestAnimationFrame(paso);
+    });
+  }
+
+  pararVuelo() {
+    if (this.vuelo) cancelAnimationFrame(this.vuelo);
+    this.vuelo = null;
+    if (this._cortarVuelo) { this._cortarVuelo(); this._cortarVuelo = null; }
+  }
+
   /* --------------------------------------------------------------- */
   /* materiales: opacidad general y planos de corte                    */
   /* --------------------------------------------------------------- */

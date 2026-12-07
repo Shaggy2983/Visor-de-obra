@@ -127,6 +127,18 @@
         <button class="boton" data-vista="derecha">Derecha</button>
       </div>
     </div>
+    <div class="grupo" id="grupo-referencias">
+      <div class="grupo-cabecera">
+        <h2>Ver en obra: alinear con 2 puntos</h2>
+      </div>
+      <p class="pie">Marca dos puntos que encuentres fácil en obra (esquinas de columnas, cruces de ejes), lo más separados posible, y <strong>sobre el piso</strong> de la planta donde estarás: pon un corte «Planta» a esa altura, la vista «Planta», y toca la base de cada columna. En «Ver en obra» pulsa «📐 Alinear» y tócalos en el suelo real: el modelo se encaja a 1:1.</p>
+      <div class="referencia-fila"><span class="referencia-punto referencia-1">1</span><span id="ref-nombre-1" class="referencia-nombre">Sin marcar</span><button class="boton" type="button" id="btn-ref-1">Marcar</button></div>
+      <div class="referencia-fila"><span class="referencia-punto referencia-2">2</span><span id="ref-nombre-2" class="referencia-nombre">Sin marcar</span><button class="boton" type="button" id="btn-ref-2">Marcar</button></div>
+      <div class="grupo-cabecera">
+        <span id="ref-separacion" class="pie"></span>
+        <button class="enlace" id="btn-ref-borrar" type="button" hidden>Borrar puntos</button>
+      </div>
+    </div>
     <div class="grupo" id="grupo-mis-vistas">
       <div class="grupo-cabecera">
         <h2>Mis vistas y recorrido</h2>
@@ -275,7 +287,9 @@
       <button class="boton" id="ar-bajar">▼</button>
       <button class="boton" id="ar-subir">▲</button>
       <button class="boton" id="ar-girar-der">↻</button>
+      <button class="boton" id="ar-fino" aria-pressed="false" title="Paso fino: 1° y 1 cm">Fino</button>
       <button class="boton" id="ar-recolocar">Recolocar</button>
+      <button class="boton boton-destacado" id="ar-alinear">📐 Alinear</button>
     </div>
   </div>
 </div>

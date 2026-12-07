@@ -79,7 +79,13 @@ en Firebase Hosting `coordinate-obra.web.app` (se publica a mano con
   realidad aumentada (WebXR, `js/ar.js`: sólo Chrome + ARCore; en Samsung
   Internet/WebView «Ver en obra» abre la página en Chrome con un `intent://`;
   sesión a medias se cierra, sin imagen en 8 s se cierra con motivo,
-  `explicarError`, último fallo en `crd-ar-error`). «Abrir» acepta cualquier archivo (`*/*`, para
+  `explicarError`, último fallo en `crd-ar-error`). **Alinear con 2 puntos**:
+  en la hoja «Vista» se marcan dos puntos del modelo (`js/referencias.js`,
+  se pegan al vértice a < 30 cm; localStorage `crd-ar-referencias:<modelo>`,
+  coordenadas del modelo con el ancla sin mover); en AR «📐 Alinear» pide
+  tocarlos en el suelo real y `calcularAlineacion` (giro sobre Y +
+  desplazamiento por puntos medios, escala 1:1) coloca el ancla y da la
+  diferencia de separación como control. «Fino» = 1° y 1 cm. «Abrir» acepta cualquier archivo (`*/*`, para
   que OneDrive/Drive en Android no lo bloqueen) y reconoce IFC/DXF/DWG por
   la cabecera si llega sin extensión (`tipoDe` en `js/app.js`).
 - **Vistas guardadas y recorrido** (`js/vistas.js`, en la hoja «Vista» del

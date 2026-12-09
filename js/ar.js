@@ -40,6 +40,35 @@ export function explicarError(e) {
   return `No se pudo abrir la realidad aumentada (${nombre || 'error'}: ${texto}). Prueba en Chrome con «Servicios de Google Play para RA» instalado.`;
 }
 
+/* Alineación por dos puntos. a y b son dos puntos del modelo (en
+   coordenadas del modelo, sin colocar); a2 y b2, los mismos puntos tocados
+   en obra (en el espacio de la cámara). Devuelve el giro sobre la vertical
+   y el desplazamiento que llevan a, b sobre a2, b2 a escala 1:1, y la
+   diferencia entre la separación en planta del modelo y la medida en obra
+   (la comprobación de que se marcó bien). Objetos {x, y, z}. */
+export function calcularAlineacion(a, b, a2, b2) {
+  const dx = b.x - a.x, dz = b.z - a.z;
+  const dx2 = b2.x - a2.x, dz2 = b2.z - a2.z;
+  const largoModelo = Math.hypot(dx, dz);
+  const largoObra = Math.hypot(dx2, dz2);
+  if (largoModelo < 0.05 || largoObra < 0.05) return null;
+  const giro = Math.atan2(dx2, dz2) - Math.atan2(dx, dz);
+  const c = Math.cos(giro), s = Math.sin(giro);
+  // Punto medio de cada pareja: reparte el error entre los dos puntos.
+  const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 };
+  const m2 = { x: (a2.x + b2.x) / 2, y: (a2.y + b2.y) / 2, z: (a2.z + b2.z) / 2 };
+  // Giro sobre Y como en three.js: x' = x·cos + z·sin; z' = −x·sin + z·cos.
+  const mx = m.x * c + m.z * s;
+  const mz = -m.x * s + m.z * c;
+  return {
+    giro,
+    posicion: { x: m2.x - mx, y: m2.y - m.y, z: m2.z - mz },
+    largoModelo,
+    largoObra,
+    diferencia: Math.abs(largoObra - largoModelo)
+  };
+}
+
 export async function arDisponible() {
   if (!navigator.xr || !navigator.xr.isSessionSupported) return false;
   try {
@@ -61,6 +90,8 @@ export class RealidadAumentada {
     this.fuenteHit = null;
     this.colocado = false;
     this.escala = 1;
+    this.fino = false;
+    this.alinear = null;        // {referencias, tocados: [Vector3], marcas: [Mesh]}
 
     this.reticula = new THREE.Mesh(
       new THREE.RingGeometry(0.09, 0.11, 32).rotateX(-Math.PI / 2),
@@ -145,6 +176,7 @@ export class RealidadAumentada {
   }
 
   limpiar() {
+    this.cancelarAlineacion();
     clearTimeout(this.relojSinImagen);
     clearTimeout(this.relojSinSuelo);
     this.arrancada = false;
@@ -171,7 +203,7 @@ export class RealidadAumentada {
 
   marco(marco) {
     if (marco) this.marcos = (this.marcos || 0) + 1;
-    if (!marco || !this.fuenteHit || this.colocado) return;
+    if (!marco || !this.fuenteHit || (this.colocado && !this.alinear)) return;
     const espacio = this.visor.render.xr.getReferenceSpace();
     const golpes = marco.getHitTestResults(this.fuenteHit);
     if (!golpes.length) {
@@ -186,6 +218,10 @@ export class RealidadAumentada {
   }
 
   tocar(ev) {
+    if (this.alinear) {
+      this.tocarAlinear();
+      return;
+    }
     if (!this.colocado) {
       if (!this.reticula.visible || !this.ultimaPose) {
         this.decir('Todavía no encuentro una superficie. Mueve el teléfono.');
@@ -216,7 +252,100 @@ export class RealidadAumentada {
     this.decir('Colocado. Toca un elemento para ver sus datos.');
   }
 
+  /* ---------------- alineación por dos puntos ---------------- */
+
+  /* referencias: [{nombre, p: [x, y, z]}, {…}] en coordenadas del modelo. */
+  empezarAlineacion(referencias) {
+    this.cancelarAlineacion();
+    this.alinear = { referencias, tocados: [], marcas: [] };
+    this.visor.ancla.visible = false;
+    this.colocado = false;
+    this.ficha.hidden = true;
+    this.decirPaso();
+  }
+
+  decirPaso() {
+    const a = this.alinear;
+    const i = a.tocados.length;
+    const r = a.referencias[i];
+    this.decir(`Punto ${i + 1} de 2: pon el círculo justo sobre «${r.nombre}» en el suelo y toca. Acércate y apunta casi vertical: así es más preciso.`);
+  }
+
+  tocarAlinear() {
+    const a = this.alinear;
+    if (!this.reticula.visible || !this.ultimaPose) {
+      this.decir('Todavía no encuentro el suelo ahí. Mueve el teléfono despacio.');
+      return;
+    }
+    const m = new THREE.Matrix4().fromArray(this.ultimaPose.transform.matrix);
+    const punto = new THREE.Vector3().setFromMatrixPosition(m);
+    a.tocados.push(punto);
+    const marca = new THREE.Mesh(
+      new THREE.ConeGeometry(0.06, 0.2, 16).rotateX(Math.PI).translate(0, 0.1, 0),
+      new THREE.MeshBasicMaterial({ color: a.tocados.length === 1 ? 0x62a0e8 : 0xf2a33a })
+    );
+    marca.position.copy(punto);
+    this.visor.escena.add(marca);
+    a.marcas.push(marca);
+    if (a.tocados.length < 2) {
+      this.decirPaso();
+      return;
+    }
+    this.terminarAlineacion();
+  }
+
+  terminarAlineacion() {
+    const a = this.alinear;
+    const v = (r) => ({ x: r.p[0], y: r.p[1], z: r.p[2] });
+    const r = calcularAlineacion(v(a.referencias[0]), v(a.referencias[1]), a.tocados[0], a.tocados[1]);
+    if (!r) {
+      this.decir('Los dos puntos están demasiado juntos. Vuelve a intentarlo con «📐 Alinear».');
+      this.cancelarAlineacion();
+      return;
+    }
+    const ancla = this.visor.ancla;
+    this.escala = 1;
+    if (this.alCambiarEscala) this.alCambiarEscala(1);
+    ancla.scale.setScalar(1);
+    ancla.rotation.set(0, r.giro, 0);
+    ancla.position.set(r.posicion.x, r.posicion.y, r.posicion.z);
+    ancla.visible = true;
+    this.colocado = true;
+    this.reticula.visible = false;
+    this.ponerFino(true);
+    const cm = Math.round(r.diferencia * 100);
+    const aviso = cm > 10
+      ? ` Es mucho: repite «📐 Alinear» marcando con más cuidado, o elige puntos más separados.`
+      : ' Afina con ↺ ↻ ▲ ▼ (paso fino) si hace falta.';
+    this.decir(`Alineado a 1:1. Separación modelo ${r.largoModelo.toFixed(2)} m, en obra ${r.largoObra.toFixed(2)} m: diferencia ${cm} cm.${aviso}`);
+    this.ultimaAlineacion = r;
+    this.quitarMarcas();
+    this.alinear = null;
+  }
+
+  quitarMarcas() {
+    if (!this.alinear) return;
+    for (const m of this.alinear.marcas) {
+      this.visor.escena.remove(m);
+      m.geometry.dispose();
+      m.material.dispose();
+    }
+    this.alinear.marcas = [];
+  }
+
+  cancelarAlineacion() {
+    this.quitarMarcas();
+    this.alinear = null;
+  }
+
+  /* Paso fino (1° y 1 cm) para afinar tras alinear; grueso (15° y 10 cm). */
+  ponerFino(fino) {
+    this.fino = fino;
+    if (this.alCambiarFino) this.alCambiarFino(fino);
+  }
+
   recolocar() {
+    this.cancelarAlineacion();
     this.colocado = false;
     this.visor.ancla.visible = false;
     this.ficha.hidden = true;
@@ -228,12 +357,13 @@ export class RealidadAumentada {
     if (this.colocado) this.visor.ancla.scale.setScalar(escala);
   }
 
-  girar(radianes) {
-    this.visor.ancla.rotation.y += radianes;
+  /* sentido: +1 o −1. Grueso 15° y 10 cm; fino 1° y 1 cm. */
+  girar(sentido) {
+    this.visor.ancla.rotation.y += sentido * (this.fino ? Math.PI / 180 : Math.PI / 12);
   }
 
-  subir(metros) {
-    this.visor.ancla.position.y += metros;
+  subir(sentido) {
+    this.visor.ancla.position.y += sentido * (this.fino ? 0.01 : 0.1);
   }
 
   seleccionarConRayo(ev) {

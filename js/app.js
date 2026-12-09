@@ -8,6 +8,7 @@ import { arDisponible, RealidadAumentada, navegadorSinAR, enlaceChrome, explicar
 import { guardarModelo, leerModelo, guardarGeometria, leerGeometria } from './almacen.js';
 import { esDxf, leerDxf, crearVisorDxf } from './dxf.js';
 import { Vistas, codificarVista, decodificarVista } from './vistas.js';
+import { Referencias } from './referencias.js';
 import {
   nombreDeClase, fila, filaResultado, pintarPropiedades, resumenAR, avisar
 } from './interfaz.js';
@@ -126,6 +127,9 @@ const estado = {
   arListo: false,
   destinoPropiedades: 'panel'
 };
+
+/* Puntos de referencia de la realidad aumentada (se crea más abajo). */
+let referencias = null;
 
 /* ------------------------------------------------------------------ */
 /* worker                                                              */
@@ -270,6 +274,7 @@ function terminarCarga(m) {
   const total = estado.elementos.size;
   avisar(nodos.aviso, `${total.toLocaleString('es-ES')} elementos · ${m.esquema || 'IFC'}`, 3200);
   vistas.cargar();
+  referencias.cargar();
   irAlElementoPedido();
   abrirVistaPedida();
 }
@@ -474,6 +479,36 @@ vistas.alCambiarCuenta = (n) => {
   $('vistas-cuenta').textContent = n ? `${n} ${n === 1 ? 'vista' : 'vistas'}` : '';
 };
 vistas.pintar();
+
+/* Puntos de referencia para alinear en obra (js/referencias.js). */
+referencias = new Referencias({
+  visor,
+  modelo: () => (estado.cargado ? nodos.titulo.textContent : ''),
+  avisar: (t, ms) => avisar(nodos.aviso, t, ms),
+  alCambiar: (puntos, esperando, separacion) => {
+    for (const i of [0, 1]) {
+      $(`ref-nombre-${i + 1}`).textContent = puntos[i] ? `${puntos[i].nombre} · a ${puntos[i].p[1].toFixed(2)} m` : 'Sin marcar';
+      const b = $(`btn-ref-${i + 1}`);
+      b.textContent = esperando === i ? 'Toca el modelo…' : (puntos[i] ? 'Cambiar' : 'Marcar');
+      b.classList.toggle('activo', esperando === i);
+    }
+    const desnivel = puntos[0] && puntos[1] ? Math.abs(puntos[0].p[1] - puntos[1].p[1]) : 0;
+    $('ref-separacion').textContent = separacion !== null
+      ? `Separación en planta: ${separacion.toFixed(2)} m${separacion < 5 ? ' · conviene más de 10 m' : ''}${desnivel > 0.3 ? ` · ojo: están a alturas distintas (${desnivel.toFixed(2)} m)` : ''}`
+      : '';
+    $('btn-ref-borrar').hidden = !puntos[0] && !puntos[1];
+  }
+});
+for (const i of [0, 1]) {
+  $(`btn-ref-${i + 1}`).addEventListener('click', () => {
+    if (referencias.esperando === i) { referencias.cancelar(); return; }
+    referencias.marcar(i);
+    // Con el panel encima no se ve el modelo en el teléfono: se baja.
+    if (matchMedia('(max-width: 720px)').matches) { nodos.panel.hidden = true; marcarBarra(); referencias.mostrar(true); }
+  });
+}
+$('btn-ref-borrar').addEventListener('click', () => referencias.borrar());
+
 $('btn-guardar-vista').addEventListener('click', () => vistas.nueva());
 $('btn-recorrido').addEventListener('click', () => vistas.empezar(0));
 $('btn-exportar-vistas').addEventListener('click', () => vistas.exportar());
@@ -743,6 +778,10 @@ nodos.lienzo.addEventListener('pointerup', (ev) => {
     return;
   }
   const golpe = visor.apuntar(x, y);
+  if (referencias && referencias.esperando !== null) {
+    referencias.tocar(golpe);
+    return;
+  }
   if (cortes.esperandoCara) {
     cortes.tocar(golpe);
     return;
@@ -916,6 +955,7 @@ function cerrarPanel() {
 
 function marcarBarra() {
   const abierta = !nodos.panel.hidden && hojaActiva();
+  if (referencias) referencias.mostrar(abierta === 'hoja-vista');
   nodos.botonCortes.classList.toggle('activo', abierta === 'hoja-cortes' || cortes.activo);
   nodos.botonVista.classList.toggle('activo', abierta === 'hoja-vista');
   nodos.botonPanel.classList.toggle('activo', !!abierta && !HOJAS_BAJAS.includes(abierta));
@@ -1174,10 +1214,23 @@ async function prepararAR() {
 
   nodos.arSalir.addEventListener('click', () => ar.terminar());
   nodos.arRecolocar.addEventListener('click', () => ar.recolocar());
-  $('ar-girar-izq').addEventListener('click', () => ar.girar(-Math.PI / 12));
-  $('ar-girar-der').addEventListener('click', () => ar.girar(Math.PI / 12));
-  $('ar-subir').addEventListener('click', () => ar.subir(0.1));
-  $('ar-bajar').addEventListener('click', () => ar.subir(-0.1));
+  $('ar-girar-izq').addEventListener('click', () => ar.girar(-1));
+  $('ar-girar-der').addEventListener('click', () => ar.girar(1));
+  $('ar-subir').addEventListener('click', () => ar.subir(1));
+  $('ar-bajar').addEventListener('click', () => ar.subir(-1));
+  $('ar-fino').addEventListener('click', () => ar.ponerFino(!ar.fino));
+  ar.alCambiarFino = (fino) => $('ar-fino').setAttribute('aria-pressed', String(fino));
+  ar.alCambiarEscala = (escala) => {
+    for (const b of document.querySelectorAll('.ar-escala')) b.classList.toggle('activa', Number(b.dataset.escala) === escala);
+  };
+  $('ar-alinear').addEventListener('click', () => {
+    const puntos = referencias.completas();
+    if (!puntos) {
+      ar.decir('Primero marca los 2 puntos de referencia: sal, y en «Vista» → «Ver en obra: alinear con 2 puntos» toca «Marcar».');
+      return;
+    }
+    ar.empezarAlineacion(puntos);
+  });
 
   for (const boton of document.querySelectorAll('.ar-escala')) {
     boton.addEventListener('click', () => {

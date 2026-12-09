@@ -1214,3 +1214,16 @@ body.en-recorrido .ficha-elemento { display: none; }
 .dialogo::backdrop { background: rgba(0,0,0,.55); }
 .dialogo h2 { margin: 0 0 .4rem; font-size: 1rem; }
 .dialogo-botones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+
+/* ---------------- puntos de referencia para alinear en obra ---------------- */
+.referencia-fila { display: flex; align-items: center; gap: .5rem; margin: .35rem 0; }
+.referencia-punto {
+  flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  display: grid; place-items: center; font-size: .78rem; font-weight: 700; color: #121826;
+}
+.referencia-1 { background: #62a0e8; }
+.referencia-2 { background: #f2a33a; }
+.referencia-nombre { flex: 1; min-width: 0; font-size: .86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.referencia-fila .boton.activo { border-color: var(--acento); color: var(--acento); }
+.ar-controles { flex-wrap: wrap; }
+#ar-fino[aria-pressed="true"] { border-color: var(--acento); color: var(--acento); }
